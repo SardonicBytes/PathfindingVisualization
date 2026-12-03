@@ -8,9 +8,10 @@ Animates the paths found by BFS, DFS and Dijkstra on a random grid, written in C
 
 | Key | Action |
 |---|---|
-| B | Show the BFS path |
-| D | Show the DFS path |
-| J | Show the Dijkstra path |
+| B | Run BFS |
+| D | Run DFS |
+| J | Run Dijkstra |
+| R | Generate a new map |
 
 ## Building
 

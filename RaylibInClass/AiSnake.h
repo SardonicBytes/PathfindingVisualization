@@ -56,6 +56,9 @@ public:
 	std::vector<Node*>* currentPathToRender = nullptr; // which traced path is being animated
 	Color currentPathColor = RED;
 	void SetCurrentPath(std::vector<Node*>& path, Color color);
-	void HandleInput(); // B = BFS, D = DFS, J = Dijkstra
+	void HandleInput(); // B = BFS, D = DFS, J = Dijkstra, R = new map
+
+	int currentAlgorithm = KEY_D; // the key of the selected algorithm
+	void RunAlgorithm(int key); // searches the current map again and shows the result
 
 };

@@ -10,13 +10,14 @@
 
 void AiSnake::Main()
 {
-	Start();
-
 	int width = COLS * NODE_SIZE;
 	int height = ROWS * NODE_SIZE;
 
 	InitWindow(width, height, "Ai Snake Game");
 	SetTargetFPS(10);
+
+	SetRandomSeed(time(0)); // seed once and after InitWindow (it sets its own seed), so every new map is different
+	Start();
 
 	while (!WindowShouldClose())
 	{
@@ -32,7 +33,6 @@ void AiSnake::Main()
 
 Node* FindAnUnblockedNode(vector<vector<Node>>& grid)
 {
-	SetRandomSeed(time(0));
 	int ranRow, randCol; // 3, 8
 
 	do
@@ -47,6 +47,8 @@ Node* FindAnUnblockedNode(vector<vector<Node>>& grid)
 
 void AiSnake::Start()
 {
+	grid.clear(); // throw away the old map
+
 	// populate the grid
 	for (int row = 0; row < ROWS; row++)
 	{
@@ -80,11 +82,28 @@ void AiSnake::Start()
 	end->text = "E";
 
 
-	BFS(start, end);
-	DFS(start, end);
-	Dijkstra(start, end);
+	RunAlgorithm(currentAlgorithm);
+}
 
-	SetCurrentPath(dfsTracedPath, DfsColor);
+void AiSnake::RunAlgorithm(int key)
+{
+	currentAlgorithm = key;
+
+	if (key == KEY_B)
+	{
+		BFS(start, end);
+		SetCurrentPath(bfsTracedPath, BfsColor);
+	}
+	else if (key == KEY_D)
+	{
+		DFS(start, end);
+		SetCurrentPath(dfsTracedPath, DfsColor);
+	}
+	else if (key == KEY_J)
+	{
+		Dijkstra(start, end);
+		SetCurrentPath(dijkstraTracedPath, dijkstraColor);
+	}
 }
 
 void AiSnake::ResetVisited()
@@ -100,15 +119,22 @@ void AiSnake::SetCurrentPath(std::vector<Node*>& path, Color color)
 	currentPathColor = color;
 	frameCounter = 0; // start the animation from the beginning of the new path
 
-	// clear the step numbers of the previous path (but keep "S" and "E")
+	// show the step on every node the search visited, clear the rest (but keep "S" and "E")
 	for (int row = 0; row < grid.size(); row++)
+	{
 		for (int col = 0; col < grid[row].size(); col++)
-			if (!grid[row][col].startEnd)
-				grid[row][col].text = "";
+		{
+			Node& node = grid[row][col];
 
-	for (int i = 0; i < path.size(); i++)
-		if (!path[i]->startEnd)
-			path[i]->text = std::to_string(i);
+			if (node.startEnd)
+				continue;
+
+			if (node.visited)
+				node.text = std::to_string(node.step);
+			else
+				node.text = "";
+		}
+	}
 }
 
 void AiSnake::HandleInput()
@@ -118,12 +144,10 @@ void AiSnake::HandleInput()
 
 	while (key != 0)
 	{
-		if (key == KEY_B)
-			SetCurrentPath(bfsTracedPath, BfsColor);
-		else if (key == KEY_D)
-			SetCurrentPath(dfsTracedPath, DfsColor);
-		else if (key == KEY_J)
-			SetCurrentPath(dijkstraTracedPath, dijkstraColor);
+		if (key == KEY_B || key == KEY_D || key == KEY_J)
+			RunAlgorithm(key);
+		else if (key == KEY_R)
+			Start(); // new map, keeps the selected algorithm
 
 		key = GetKeyPressed();
 	}
@@ -144,7 +168,7 @@ void AiSnake::Update()
 		if (node == end)
 			continue; // leave the end node's green colour and "E" alone
 
-		// compare with i instead of node->step, the steps get overwritten by each search
+		// compare with i instead of node->step, i starts at 0 and the steps on the path start at 1
 		if (frameCounter % path.size() == i)
 			node->fillColor = currentPathColor;
 		else
@@ -164,10 +188,12 @@ void AiSnake::Update()
 void AiSnake::BFS(Node* start, Node* end)
 {
 	ResetVisited();
+	bfsTracedPath.clear();
 
 	std::queue<Node*> openSet;
 	openSet.push(start);
 	start->visited = true;
+	start->step = 0;
 
 	while (!openSet.empty())
 	{
@@ -184,7 +210,6 @@ void AiSnake::BFS(Node* start, Node* end)
 
 			std::reverse(bfsTracedPath.begin(), bfsTracedPath.end());
 
-			ResetVisited();
 			return;
 		}
 
@@ -201,17 +226,18 @@ void AiSnake::BFS(Node* start, Node* end)
 		}
 	}
 
-	ResetVisited();
 	std::cout << "No path found.\n";
 }
 
 void AiSnake::DFS(Node* start, Node* end)
 {
 	ResetVisited();
+	dfsTracedPath.clear();
 
 	std::stack<Node*> openSet;
 	openSet.push(start);
 	start->visited = true;
+	start->step = 0;
 
 	while (!openSet.empty())
 	{
@@ -228,7 +254,6 @@ void AiSnake::DFS(Node* start, Node* end)
 
 			std::reverse(dfsTracedPath.begin(), dfsTracedPath.end());
 
-			ResetVisited();
 			return;
 		}
 
@@ -245,7 +270,6 @@ void AiSnake::DFS(Node* start, Node* end)
 		}
 	}
 
-	ResetVisited();
 	std::cout << "No path found.\n";
 }
 
@@ -271,6 +295,7 @@ Node* GetLowestStep(std::queue<Node*> queue)
 void AiSnake::Dijkstra(Node* start, Node* end)
 {
 	ResetVisited();
+	dijkstraTracedPath.clear();
 
 	// step is the shortest known distance from start, so every node begins at "infinity"
 	for (int row = 0; row < grid.size(); row++)
@@ -304,7 +329,6 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 
 			std::reverse(dijkstraTracedPath.begin(), dijkstraTracedPath.end());
 
-			ResetVisited();
 			return;
 		}
 
@@ -325,7 +349,6 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 		}
 	}
 
-	ResetVisited();
 	std::cout << "No path found from start to end." << std::endl;
 }
 
