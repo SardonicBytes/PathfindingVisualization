@@ -33,7 +33,7 @@ void AiSnake::Main()
 
 Node* FindAnUnblockedNode(vector<vector<Node>>& grid)
 {
-	int ranRow, randCol; // 3, 8
+	int ranRow, randCol;
 
 	do
 	{
@@ -82,7 +82,35 @@ void AiSnake::Start()
 	end->text = "E";
 
 
+	for (int i = 0; i < 6; i++)
+		PlaceDifficultTerrain();
+
+
 	RunAlgorithm(currentAlgorithm);
+}
+
+void AiSnake::PlaceDifficultTerrain()
+{
+	Node* center = FindAnUnblockedNode(grid);
+	int radius = GetRandomValue(1, 5);
+
+	for (int row = 0; row < grid.size(); row++)
+	{
+		for (int col = 0; col < grid[row].size(); col++)
+		{
+			// squares away from the center, moving only to adjacent nodes (no diagonals)
+			int distance = abs(row - center->row) + abs(col - center->col);
+
+			if (distance > radius)
+				continue;
+
+			float difficulty = radius - 0.5f * distance; // the peak equals the radius
+
+			// where areas overlap keep the hardest one, and never go below the default of 1
+			if (difficulty > grid[row][col].difficulty)
+				grid[row][col].difficulty = difficulty;
+		}
+	}
 }
 
 void AiSnake::RunAlgorithm(int key)
@@ -161,6 +189,11 @@ void AiSnake::Update()
 
 	std::vector<Node*>& path = *currentPathToRender;
 
+	// the terrain goes underneath the path
+	for (int i = 0; i < grid.size(); i++)
+		for (int j = 0; j < grid[i].size(); j++)
+			grid[i][j].DrawTerrain();
+
 	for (int i = 0; i < path.size(); i++)
 	{
 		Node* node = path[i];
@@ -172,7 +205,7 @@ void AiSnake::Update()
 		if (frameCounter % path.size() == i)
 			node->fillColor = currentPathColor;
 		else
-			node->fillColor = WHITE;
+			node->fillColor = node->GetTerrainColor();
 
 		node->DrawPath();
 	}
@@ -338,7 +371,7 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 			if (neighbor->visited || neighbor->blocked)
 				continue;
 
-			int newStep = current->step + 1; // every move costs 1
+			int newStep = current->step + 1;  //add difficulty
 
 			if (newStep < neighbor->step)
 			{

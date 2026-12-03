@@ -12,6 +12,7 @@ struct Node
     bool startEnd = false;
     Node* parent = nullptr; // the node that led to this node in the path finding
     int step = -1;
+    float difficulty = 1; // the cost to traverse this node, 1 to 5
 
     bool visited = false; // whether we have visited this node in this current path finding or not
 
@@ -28,6 +29,17 @@ struct Node
     }
 
 
+
+    // white at difficulty 1, red at difficulty 5
+    Color GetTerrainColor()
+    {
+        return ColorLerp(WHITE, RED, (difficulty - 1) / 4);
+    }
+
+    void DrawTerrain()
+    {
+        DrawRectangle(position.x, position.y, size, size, GetTerrainColor());
+    }
 
     void DrawPath()
     {

@@ -32,6 +32,7 @@ public:
 	void Main(); // the Raylib stuff
 	void Start(); // where starting stuff goes
 	void Update(); // frame by frame calculation
+	void PlaceDifficultTerrain(); // one random area of nodes that cost more to traverse
 
 
 	std::vector<Node*> GetNeighbors(Node* node);
