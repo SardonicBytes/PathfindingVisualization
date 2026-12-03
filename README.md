@@ -1,6 +1,6 @@
 # Pathfinding Visualization
 
-Animates the paths found by BFS and DFS on a random grid, written in C++ with raylib. Dijkstra is a work in progress.
+Animates the paths found by BFS, DFS and Dijkstra on a random grid, written in C++ with raylib.
 
 ![Pathfinding demo](Pathfinding.gif)
 
@@ -10,6 +10,7 @@ Animates the paths found by BFS and DFS on a random grid, written in C++ with ra
 |---|---|
 | B | Show the BFS path |
 | D | Show the DFS path |
+| J | Show the Dijkstra path |
 
 ## Building
 

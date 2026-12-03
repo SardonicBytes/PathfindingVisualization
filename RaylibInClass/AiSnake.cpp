@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <iostream>
 #include <stack>
+#include <climits>
+#include <functional>
 
 void AiSnake::Main()
 {
@@ -266,44 +268,31 @@ Node* GetLowestStep(std::queue<Node*> queue)
 	return lowest;
 }
 
-Node* GetClosest(std::vector<Node*> nodes, Node* destination)
-{
-	Node* closest = nullptr;
-	int lowestDistance = INT_MAX;
-
-	for (Node* current : nodes)
-	{
-		if (current->visited || current->blocked)
-			continue;
-
-		int rowDiff = current->row - destination->row;
-		int colDiff = current->col - destination->col;
-
-		int distance = (rowDiff * rowDiff) + (colDiff * colDiff);
-
-		if (distance < lowestDistance)
-		{
-			lowestDistance = distance;
-			closest = current;
-		}
-	}
-
-	return closest;
-}
-
 void AiSnake::Dijkstra(Node* start, Node* end)
 {
-	//WIP
 	ResetVisited();
 
-	std::queue<Node*> openSet;
-	openSet.push(start);
-	start->visited = true;
+	// step is the shortest known distance from start, so every node begins at "infinity"
+	for (int row = 0; row < grid.size(); row++)
+		for (int col = 0; col < grid[row].size(); col++)
+			grid[row][col].step = INT_MAX;
+
+	// (distance, node) pairs, greater makes the smallest distance come out first
+	typedef std::pair<int, Node*> QueueEntry;
+	std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>> openSet;
+
+	start->step = 0;
+	openSet.push({ 0, start });
 
 	while (!openSet.empty())
 	{
-		Node* current = openSet.front();
+		Node* current = openSet.top().second;
 		openSet.pop();
+
+		if (current->visited)
+			continue; // an outdated entry, this node was already finished with a shorter distance
+
+		current->visited = true;
 
 		if (current->row == end->row && current->col == end->col)
 		{
@@ -319,20 +308,21 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 			return;
 		}
 
-		Node* neighbor = GetClosest(GetNeighbors(current), end);
 
-		if (neighbor != nullptr)
+		for (Node* neighbor : GetNeighbors(current))
 		{
-			neighbor->visited = true;
-			neighbor->parent = current;
-			neighbor->step = current->step + 1;
-			openSet.push(neighbor);
-		}
-		else if (current->parent != nullptr)
-		{
-			openSet.push(current->parent); // dead end: step back and try another direction
-		}
+			if (neighbor->visited || neighbor->blocked)
+				continue;
 
+			int newStep = current->step + 1; // every move costs 1
+
+			if (newStep < neighbor->step)
+			{
+				neighbor->step = newStep;
+				neighbor->parent = current;
+				openSet.push({ newStep, neighbor });
+			}
+		}
 	}
 
 	ResetVisited();
