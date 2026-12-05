@@ -11,21 +11,22 @@ struct Node
     bool blocked = false;
     bool startEnd = false;
     Node* parent = nullptr; // the node that led to this node in the path finding
-    int step = -1;
+    float step = -1;
     float difficulty = 1; // the cost to traverse this node, 1 to 5
 
     bool visited = false; // whether we have visited this node in this current path finding or not
-
+    float distanceToGoal = 0;
 
     std::string text = "";
 
     // row, col, position, size
-    Node(int r, int c, Vector2 pos, float s)
+    Node(int r, int c, Vector2 pos, float s, float h = 0)
     {
         row = r;
         col = c;
         position = pos;
         size = s;
+        distanceToGoal = h;
     }
 
 
@@ -59,8 +60,9 @@ struct Node
 
 
 
-        int textHeight = 20; // Font Size ~ Text Height
+        int textHeight = 16; // Font Size ~ Text Height
         int textWidth = MeasureText(text.c_str(), textHeight); // text width
+
 
         DrawText(text.c_str(),
             position.x + size / 2 - textWidth / 2,

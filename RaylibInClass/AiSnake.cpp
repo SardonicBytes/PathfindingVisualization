@@ -7,6 +7,7 @@
 #include <stack>
 #include <climits>
 #include <functional>
+#include <format>
 
 void AiSnake::Main()
 {
@@ -132,6 +133,11 @@ void AiSnake::RunAlgorithm(int key)
 		Dijkstra(start, end);
 		SetCurrentPath(dijkstraTracedPath, dijkstraColor);
 	}
+	else if (key == KEY_A)
+	{
+		AStar(start, end);
+		SetCurrentPath(aStarTracedPath, aStarColor);
+	}
 }
 
 void AiSnake::ResetVisited()
@@ -158,7 +164,7 @@ void AiSnake::SetCurrentPath(std::vector<Node*>& path, Color color)
 				continue;
 
 			if (node.visited)
-				node.text = std::to_string(node.step);
+				node.text = std::format("{:1.0f}", node.step);
 			else
 				node.text = "";
 		}
@@ -172,7 +178,7 @@ void AiSnake::HandleInput()
 
 	while (key != 0)
 	{
-		if (key == KEY_B || key == KEY_D || key == KEY_J)
+		if (key == KEY_B || key == KEY_D || key == KEY_J || key == KEY_A)
 			RunAlgorithm(key);
 		else if (key == KEY_R)
 			Start(); // new map, keeps the selected algorithm
@@ -333,11 +339,11 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 	// step is the shortest known distance from start, so every node begins at "infinity"
 	for (int row = 0; row < grid.size(); row++)
 		for (int col = 0; col < grid[row].size(); col++)
-			grid[row][col].step = INT_MAX;
+			grid[row][col].step = FLT_MAX;
 
 	// (distance, node) pairs, greater makes the smallest distance come out first
-	typedef std::pair<int, Node*> QueueEntry;
-	std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>> openSet;
+	typedef std::pair<float, Node*> QueueEntry;
+	std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>> openSet; // stores in vector, sorts by greater
 
 	start->step = 0;
 	openSet.push({ 0, start });
@@ -371,7 +377,7 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 			if (neighbor->visited || neighbor->blocked)
 				continue;
 
-			int newStep = current->step + 1;  //add difficulty
+			float newStep = current->step + neighbor->difficulty;
 
 			if (newStep < neighbor->step)
 			{
@@ -382,7 +388,68 @@ void AiSnake::Dijkstra(Node* start, Node* end)
 		}
 	}
 
-	std::cout << "No path found from start to end." << std::endl;
+	std::cout << "No path found.\n";
+}
+
+void AiSnake::AStar(Node* start, Node* end)
+{
+	ResetVisited();
+	aStarTracedPath.clear();
+
+	// step is the shortest known distance from start, so every node begins at "infinity"
+	for (int row = 0; row < grid.size(); row++)
+		for (int col = 0; col < grid[row].size(); col++)
+			grid[row][col].step = FLT_MAX;
+
+	// (distance, node) pairs, greater makes the smallest distance come out first
+	typedef std::pair<float, Node*> QueueEntry;
+	std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>> openSet; // stores in vector, sorts by greater
+
+	start->step = 0;
+	openSet.push({ 0, start });
+
+	while (!openSet.empty())
+	{
+		Node* current = openSet.top().second;
+		openSet.pop();
+
+		if (current->visited)
+			continue; // an outdated entry, this node was already finished with a shorter distance
+
+		current->visited = true;
+
+		if (current->row == end->row && current->col == end->col)
+		{
+			while (current != start)
+			{
+				aStarTracedPath.push_back(current);
+				current = current->parent;
+			}
+
+			std::reverse(aStarTracedPath.begin(), aStarTracedPath.end());
+
+			return;
+		}
+
+
+		for (Node* neighbor : GetNeighbors(current))
+		{
+			if (neighbor->visited || neighbor->blocked)
+				continue;
+
+			float newStep = current->step + neighbor->difficulty;
+
+			if (newStep < neighbor->step)
+			{
+				neighbor->step = newStep;
+				neighbor->parent = current;
+				neighbor->distanceToGoal = abs(neighbor->col - end->col) + abs(neighbor->row - end->row);
+				openSet.push({ newStep + neighbor->distanceToGoal, neighbor });
+			}
+		}
+	}
+
+	std::cout << "No path found.\n";
 }
 
 
